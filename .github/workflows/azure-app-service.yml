@@ -1,4 +1,4 @@
-name: Deploy filing portal to Azure App Service
+﻿name: Deploy filing portal to Azure App Service
 
 on:
   push:
@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 env:
-  AZURE_WEBAPP_NAME: BCFSAfilingwebsite
+  AZURE_WEBAPP_NAME: bcfsafiling
   PYTHON_VERSION: "3.11"
   APP_PATH: ./app
 
