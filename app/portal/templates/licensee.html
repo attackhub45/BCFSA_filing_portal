@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Licensee filing · BCFSA Filing Portal{% endblock %}
+{% block content %}
+{% if notice %}<div class="banner ok" role="status">{{ notice }}</div>{% endif %}
+<div class="grid two">
+  <div class="grid stack">
+    <section class="card">
+      <h3>Next deadline</h3>
+      <p>Q4 2026 return due <b>30 Jan 2027</b>, {{ days_left }} days away.</p>
+      <p class="help">Reminders go out {{ reminders | join(', ') }} days before the deadline, by email and in the portal.</p>
+    </section>
+    <section class="card">
+      <h3>Your filings</h3>
+      <table>
+        <tr><th>Filing</th><th>Period</th><th>Status</th><th>Version</th></tr>
+        {% for f in filings %}
+        <tr><td>{{ f.id }}</td><td>{{ f.period }}</td>
+            <td><span class="pill {{ f.status | pill_class }}">{{ f.status | pretty }}</span></td>
+            <td>v{{ f.versions | length }}</td></tr>
+        {% endfor %}
+      </table>
+    </section>
+    <section class="card" id="assistant">
+      <h3>Field help assistant</h3>
+      <p class="help">Explains what fields ask for. It gives no legal or regulatory advice, and it never sees your filing values or personal details. Messages are not stored in the filing record.</p>
+      <div class="chat">
+        {% for m in chat %}<div class="help"><b>{{ m.who }}:</b> {{ m.text }}</div>{% else %}<div class="help">No questions yet.</div>{% endfor %}
+      </div>
+      <form method="post" action="/licensee/ask">
+        <label class="field"><span class="sr">Ask about a field</span>
+          <input name="q" placeholder="Ask about a field, e.g. complaints resolved"></label>
+        <button type="submit">Ask</button>
+      </form>
+    </section>
+  </div>
+
+  <div class="grid stack">
+    {% if open_filing and open_request %}
+    <section class="card">
+      <div class="banner">
+        <b>Clarification requested on {{ open_filing.id }}</b>
+        <p>{{ open_request.text }}</p>
+        <div class="help">You can change only:
+          {% for k in open_request.fields %}{{ k }}{% if not loop.last %}, {% endif %}{% endfor %}.
+          Resubmitting closes editing until the reviewer asks again.</div>
+      </div>
+      <form method="post" action="/licensee/resubmit/{{ open_filing.id }}">
+        {% if errors %}<div class="err" role="alert">{% for e in errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+        {% for f in fields %}
+        {% set editable = f.key in open_request.fields %}
+        <label class="field"><b>{{ f.label }}</b>{% if f.req %} *{% endif %}
+          <input name="{{ f.key }}" type="{{ 'number' if f.type in ('number','integer') else ('date' if f.type == 'date' else ('email' if f.type == 'email' else 'text')) }}"
+                 step="any" value="{{ current_values.get(f.key, '') }}" {% if not editable %}disabled{% endif %}>
+          <span class="help">{{ f.help }}</span></label>
+        {% endfor %}
+        <button type="submit">Resubmit correction</button>
+      </form>
+    </section>
+    {% endif %}
+
+    <section class="card">
+      <h3>New return · Q4 2026</h3>
+      <p class="help">Required fields are marked *. Only hard checks stop a submission. Reviewers may send you questions after it is filed.</p>
+      <form method="post" action="/licensee/submit">
+        {% if errors and not (open_filing and open_request) %}<div class="err" role="alert">{% for e in errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+        {% for f in fields %}
+        <label class="field"><b>{{ f.label }}</b>{% if f.req %} *{% endif %}
+          <input name="{{ f.key }}" type="{{ 'number' if f.type in ('number','integer') else ('date' if f.type == 'date' else ('email' if f.type == 'email' else 'text')) }}"
+                 step="any" value="{{ values.get(f.key, '') }}">
+          <span class="help">{{ f.help }}</span></label>
+        {% endfor %}
+        <button type="submit">Submit return</button>
+      </form>
+    </section>
+  </div>
+</div>
+{% endblock %}

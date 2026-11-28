@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Super admin · BCFSA Filing Portal{% endblock %}
+{% block content %}
+<section class="card">
+  <h3>Field configuration <span class="help">live version {{ live_version }}</span></h3>
+  <p class="help">Edit the draft, then publish. Published changes apply to new returns. Returns already filed keep the version they were filed under (SUP-05).</p>
+  <form method="post" action="/super/draft">
+    <table>
+      <tr><th>Field</th><th>Required</th>{% for g in groups %}<th>{{ g | capitalize }} sees</th>{% endfor %}</tr>
+      {% for f in draft.fields %}
+      <tr>
+        <td>{{ f.label }} {% if f.pii %}<span class="pill">PII</span>{% endif %}</td>
+        <td><input type="checkbox" name="req_{{ f.key }}" {% if f.req %}checked{% endif %} aria-label="Required: {{ f.label }}"></td>
+        {% for g in groups %}
+        <td><input type="checkbox" name="vis_{{ f.key }}_{{ g }}" {% if f.vis[g] %}checked{% endif %} aria-label="{{ g }} sees {{ f.label }}"></td>
+        {% endfor %}
+      </tr>
+      {% endfor %}
+    </table>
+    <button type="submit">Save draft</button>
+  </form>
+  <form method="post" action="/super/publish" class="publish">
+    <label class="field"><b>Reminder days before deadline</b>
+      <input name="reminders" value="{{ draft.reminders | join(', ') }}"></label>
+    <button type="submit">Publish draft as version {{ live_version + 1 }}</button>
+  </form>
+</section>
+{% endblock %}

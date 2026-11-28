@@ -1,0 +1,94 @@
+<div id="detail" class="grid stack">
+{% if not detail %}
+  <section class="card"><p>Select a return from the queue to review it.</p></section>
+{% else %}
+  {% set d = detail %}
+  {% set f = d.f %}
+  <section class="card">
+    <h3>{{ f.id }} · {{ f.licensee }}</h3>
+    <div><span class="pill {{ f.status | pill_class }}">{{ f.status | pretty }}</span>
+      <span class="help">period {{ f.period }} · version {{ f.versions | length }}</span></div>
+
+    {% if d.ft.no_history %}
+      <div class="help">Fast-track: not available. There is no approved return to compare with.</div>
+    {% elif d.ft.eligible and not d.ft.sample %}
+      <div class="banner ok"><b>Fast-track eligible.</b> Compared with the last approved return: revenue, expenses, clients and complaints received are each within 15%, the contact is unchanged, and there are no flags. Confirm after checking the summary below.</div>
+    {% elif d.ft.eligible and d.ft.sample %}
+      <div class="banner"><b>Full review (quality sample).</b> This return qualifies for fast-track, but every {{ d.sample_every }}th eligible return is reviewed in full.</div>
+    {% else %}
+      <div class="banner"><b>Full review.</b> Outside the fast-track band:
+        {% for c in d.ft.changes %}{{ c.label }} differs {{ (c.pct * 100) | round | int }}%; {% endfor %}
+        {% if d.ft.contact_changed %}contact changed; {% endif %}
+        {% if d.ft.has_flags %}has flags.{% endif %}</div>
+    {% endif %}
+
+    <p>{{ d.summary }}</p>
+
+    <h4>Flags</h4>
+    {% for fl in f.flags %}
+      <div class="field"><span class="flag">{{ fl.text }}</span><br>
+        {% if fl.outcome %}
+          <span class="pill {{ fl.outcome | pill_class }}">{{ fl.outcome }}</span>
+        {% else %}
+          <form class="inline" method="post" action="/reviewer/flag/{{ f.id }}/{{ fl.id }}" hx-post="/reviewer/flag/{{ f.id }}/{{ fl.id }}" hx-target="#detail" hx-swap="outerHTML">
+            <button class="small" name="outcome" value="confirmed" type="submit">Confirm</button>
+            <button class="small ghost" name="outcome" value="dismissed" type="submit">Dismiss</button>
+          </form>
+        {% endif %}
+      </div>
+    {% else %}
+      <div class="help">No flags on this return.</div>
+    {% endfor %}
+
+    <h4>Values</h4>
+    <table>
+      {% for x in d.all_fields %}
+        <tr><td>{{ x.label }}</td><td>{% if x.type in ('number','integer') %}{{ d.v[x.key] | money }}{% else %}{{ d.v.get(x.key, '') }}{% endif %}</td></tr>
+      {% endfor %}
+    </table>
+
+    <h4>Versions</h4>
+    {% for ver in f.versions %}
+      <div class="help">v{{ ver.v }} · {{ ver.at | hms }}{% if ver.changes %} · changed: {{ ver.changes | join(', ') }}{% endif %}</div>
+    {% endfor %}
+  </section>
+
+  <section class="card">
+    <h4 style="margin-top:0">Clarification requests</h4>
+    {% if error %}<div class="err" role="alert">{{ error }}</div>{% endif %}
+    {% for r in f.requests %}
+      <div class="field"><b>{{ r.id }}</b> <span class="pill {{ r.status | pill_class }}">{{ r.status }}</span>
+        <span class="help">{{ r.at | hms }}</span>
+        <div>{{ r.text }}</div>
+        <div class="help">Fields: {{ r.fields | join(', ') }}{% if r.changes %} · changed on resubmit: {{ r.changes | join(', ') }}{% endif %}</div>
+        {% if r.status != 'closed' %}
+          <form class="inline" method="post" action="/reviewer/request/{{ f.id }}/{{ r.id }}/close" hx-post="/reviewer/request/{{ f.id }}/{{ r.id }}/close" hx-target="#detail" hx-swap="outerHTML">
+            <button class="small ghost" type="submit">Close request</button>
+          </form>
+        {% endif %}
+      </div>
+    {% else %}
+      <div class="help">No clarification requests.</div>
+    {% endfor %}
+
+    <form method="post" action="/reviewer/request/{{ f.id }}" hx-post="/reviewer/request/{{ f.id }}" hx-target="#detail" hx-swap="outerHTML">
+      <div class="field"><b>New request</b>
+        <div class="help">Pick the fields the licensee may change. Only these fields are editable for them.</div>
+        {% for x in d.review_fields %}
+          <label class="check"><input type="checkbox" name="rqf" value="{{ x.key }}"> {{ x.label }}</label>
+        {% endfor %}
+        <label class="field"><span class="sr">Question for the licensee</span>
+          <textarea name="text" rows="3" placeholder="Question for the licensee"></textarea></label>
+        <button type="submit">Send request</button>
+      </div>
+    </form>
+
+    <form method="post" action="/reviewer/approve/{{ f.id }}" hx-post="/reviewer/approve/{{ f.id }}" hx-target="#detail" hx-swap="outerHTML">
+      <button type="submit" {% if d.blocked %}disabled{% endif %}>
+        {% if d.ft.eligible and not d.ft.sample %}Confirm fast-track approval{% else %}Approve return{% endif %}
+      </button>
+    </form>
+    {% if d.blocked %}<div class="help">Close open requests before approving.</div>{% endif %}
+  </section>
+{% endif %}
+</div>

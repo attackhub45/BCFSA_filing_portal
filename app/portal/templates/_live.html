@@ -1,0 +1,49 @@
+<div id="live" class="grid stack"
+     hx-get="/reviewer/live?lane={{ live.lane }}" hx-trigger="every 2s" hx-swap="outerHTML">
+  <section class="card">
+    <h3>Live now</h3>
+    <div class="kpis">
+      <div><div class="big">{{ live.k.last_minute }}</div><div class="help">filed in the last 60 s</div></div>
+      <div><div class="big">{{ live.k.fast_waiting }}</div><div class="help">waiting in the fast-track lane</div></div>
+      <div><div class="big">{{ live.k.flag_rate }}%</div><div class="help">filed with flags, this session</div></div>
+      <div><div class="big">{{ live.k.open_requests }}</div><div class="help">open clarification requests</div></div>
+    </div>
+    <svg viewBox="0 0 600 170" width="100%" role="img" aria-label="Filings per 5 seconds, with flagged filings in navy">
+      <text x="0" y="14" font-size="12" fill="#4D6478">Filings per 5 seconds (light blue) and flagged filings (navy), last minute</text>
+      {% for b in live.bars %}
+        <rect x="{{ b.x }}" y="{{ b.y_total }}" width="38" height="{{ b.h_total }}" rx="4" fill="#8BC2DE" stroke="#0A3B5D"/>
+        <rect x="{{ b.x }}" y="{{ b.y_flag }}" width="38" height="{{ b.h_flag }}" rx="4" fill="#0A3B5D"/>
+        <text x="{{ b.x + 19 }}" y="164" text-anchor="middle" font-size="11" fill="#4D6478">{{ b.label }}</text>
+      {% endfor %}
+    </svg>
+  </section>
+
+  <section class="card">
+    <h3>Review queue <span class="help">ranked by unresolved flags</span></h3>
+    <div class="lanes">
+      <button class="lane {{ 'on' if live.lane == 'all' }}" hx-get="/reviewer/live?lane=all" hx-target="#live" hx-swap="outerHTML">All</button>
+      <button class="lane {{ 'on' if live.lane == 'fast' }}" hx-get="/reviewer/live?lane=fast" hx-target="#live" hx-swap="outerHTML">Fast-track</button>
+      <button class="lane {{ 'on' if live.lane == 'full' }}" hx-get="/reviewer/live?lane=full" hx-target="#live" hx-swap="outerHTML">Full review</button>
+    </div>
+    <table>
+      <tr><th>Filing</th><th>Licensee</th><th>Status</th><th>Lane</th><th>Flags</th></tr>
+      {% for row in live.queue %}
+      <tr class="row {{ 'sel' if live.selected == row.f.id }}"
+          hx-get="/reviewer/filing/{{ row.f.id }}" hx-target="#detail" hx-swap="outerHTML" tabindex="0">
+        <td>{{ row.f.id }}</td>
+        <td>{{ row.f.licensee }}</td>
+        <td><span class="pill {{ row.f.status | pill_class }}">{{ row.f.status | pretty }}</span></td>
+        <td>{% if row.lane == 'fast' %}<span class="pill good">Fast-track</span>{% else %}<span class="pill">Full review</span>{% endif %}</td>
+        <td>{% if row.open %}<span class="flag">{{ row.open }} open</span>{% else %}0{% endif %}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5">No returns in this lane.</td></tr>
+      {% endfor %}
+    </table>
+  </section>
+
+  <section class="card">
+    <h3>Live feed</h3>
+    {% for line in live.feed %}<div class="help">{{ line }}</div>{% else %}<div class="help">Waiting for filings.</div>{% endfor %}
+  </section>
+</div>

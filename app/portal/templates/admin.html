@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Admin · BCFSA Filing Portal{% endblock %}
+{% block content %}
+{% if flash %}<div class="banner ok" role="status">{{ flash }}</div>{% endif %}
+{% if error %}<div class="err" role="alert">{{ error }}</div>{% endif %}
+<div class="grid two">
+  <section class="card">
+    <h3>Accounts</h3>
+    <p class="help">Admins manage access. They cannot open filing content (NFR-06).</p>
+    <table>
+      <tr><th>Name</th><th>Username</th><th>Role</th><th>Status</th><th>Actions</th></tr>
+      {% for a in accounts %}
+      <tr>
+        <td>{{ a.name }}<div class="help">{{ a.scope }}</div></td>
+        <td>{{ a.username }}</td>
+        <td>
+          <form class="inline" method="post" action="/admin/accounts/{{ a.username }}/role">
+            <select name="role" onchange="this.form.submit()" aria-label="Role for {{ a.username }}">
+              {% for r in roles %}<option value="{{ r }}" {% if r == a.role %}selected{% endif %}>{{ r }}</option>{% endfor %}
+            </select>
+            <noscript><button class="small ghost" type="submit">Change</button></noscript>
+          </form>
+        </td>
+        <td>{% if a.locked %}<span class="pill warn">Locked</span>{% elif a.active %}<span class="pill good">Active</span>{% else %}<span class="pill">Suspended</span>{% endif %}</td>
+        <td class="actions">
+          <form class="inline" method="post" action="/admin/accounts/{{ a.username }}/toggle">
+            <button class="small ghost" type="submit">{{ 'Suspend' if a.active else 'Activate' }}</button></form>
+          {% if a.locked %}<form class="inline" method="post" action="/admin/accounts/{{ a.username }}/unlock">
+            <button class="small ghost" type="submit">Unlock</button></form>{% endif %}
+          <form class="inline" method="post" action="/admin/accounts/{{ a.username }}/reset">
+            <button class="small ghost" type="submit">Reset password</button></form>
+        </td>
+      </tr>
+      {% endfor %}
+    </table>
+  </section>
+
+  <div class="grid stack">
+    <section class="card">
+      <h3>Create account</h3>
+      <form method="post" action="/admin/accounts">
+        <label class="field"><b>Full name</b><input name="name" required></label>
+        <label class="field"><b>Username</b><input name="username" placeholder="e.g. jo.tanaka" required></label>
+        <label class="field"><b>Role</b>
+          <select name="role">{% for r in roles %}<option value="{{ r }}">{{ r }}</option>{% endfor %}</select></label>
+        <label class="field"><b>Scope</b><input name="scope" placeholder="e.g. Insurance returns"></label>
+        <button type="submit">Create account</button>
+      </form>
+      <p class="help">A temporary password is generated and shown once. Production must force a change at first sign-in and require multi-factor sign-in (NFR-02).</p>
+    </section>
+    <section class="card">
+      <h3>Access log</h3>
+      {% for a in access %}<div class="help">{{ a.at | hms }} · {{ a.what }}</div>{% else %}<div class="help">No activity yet.</div>{% endfor %}
+    </section>
+  </div>
+</div>
+{% endblock %}

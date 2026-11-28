@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Sign in · BCFSA Filing Portal{% endblock %}
+{% block content %}
+<div class="grid two single">
+  <section class="card narrow">
+    <h3>Sign in</h3>
+    {% if error %}<div class="err" role="alert">{{ error }}</div>{% endif %}
+    <form method="post" action="/login">
+      <label class="field"><b>Username</b>
+        <input name="username" autocomplete="username" required></label>
+      <label class="field"><b>Password</b>
+        <input name="password" type="password" autocomplete="current-password" required></label>
+      <button type="submit">Sign in</button>
+    </form>
+    <p class="help">Five failed attempts lock an account until an administrator unlocks it.</p>
+  </section>
+  <section class="card narrow">
+    <h3>Demo accounts</h3>
+    <p class="help">Prototype only. These are printed so you can try each role.</p>
+    <table>
+      <tr><th>Username</th><th>Role</th><th>Password</th></tr>
+      {% for username, role, pw in demo %}
+      <tr><td>{{ username }}</td><td>{{ role }}</td><td><code>{{ pw }}</code></td></tr>
+      {% endfor %}
+    </table>
+  </section>
+</div>
+{% endblock %}
